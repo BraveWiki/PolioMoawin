@@ -1,0 +1,9 @@
+{
+  "name": "poliomoawin",
+  "version": "2.0.0",
+  "type": "module",
+  "dependencies": {
+    "node-edge-tts": "^1.2.6",
+    "@upstash/redis": "^1.34.0"
+  }
+}

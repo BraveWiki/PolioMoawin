@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Polio Maloomat – Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { background: #f0f4f8; padding: 24px; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    h1 { color: #0b4f3c; margin-bottom: 20px; font-size: 1.6rem; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 6px 18px rgba(0,0,0,0.05); }
+    .card .label { font-size: 0.85rem; color: #6b7c74; margin-bottom: 8px; }
+    .card .value { font-size: 2rem; font-weight: 700; color: #0b6e4f; }
+    table { width: 100%; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,0.05); border-collapse: collapse; }
+    th, td { padding: 12px 16px; text-align: left; font-size: 0.85rem; border-bottom: 1px solid #eef3f1; }
+    th { background: #e2f0e8; color: #0b4f3c; font-weight: 600; }
+    td.q { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .up { color: #2e7d32; font-weight: 600; }
+    .down { color: #c62828; font-weight: 600; }
+    .empty { padding: 40px; text-align: center; color: #7b8b84; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Polio Maloomat – Admin Dashboard</h1>
+    <div class="cards">
+      <div class="card"><div class="label">👍 Helpful</div><div class="value" id="upCount">—</div></div>
+      <div class="card"><div class="label">👎 Not helpful</div><div class="value" id="downCount">—</div></div>
+      <div class="card"><div class="label">Total feedback</div><div class="value" id="totalCount">—</div></div>
+    </div>
+    <table>
+      <thead><tr><th>Time</th><th>Lang</th><th>Question</th><th>Rating</th><th>Source</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function load() {
+      try {
+        const res = await fetch('/api/feedback');
+        if (!res.ok) throw new Error('API error');
+        const data = await res.json();
+        document.getElementById('upCount').textContent = data.totalUp || 0;
+        document.getElementById('downCount').textContent = data.totalDown || 0;
+        document.getElementById('totalCount').textContent = (data.totalUp || 0) + (data.totalDown || 0);
+        const rows = document.getElementById('rows');
+        if (!data.recent || data.recent.length === 0) {
+          rows.innerHTML = '<tr><td colspan="5" class="empty">No feedback yet.</td></tr>';
+          return;
+        }
+        rows.innerHTML = data.recent.map(r => `
+          <tr>
+            <td>${new Date(r.ts).toLocaleString()}</td>
+            <td>${r.lang || '—'}</td>
+            <td class="q" title="${escapeHtml(r.question)}">${escapeHtml(r.question)}</td>
+            <td class="${r.rating === 'up' ? 'up' : 'down'}">${r.rating === 'up' ? '👍' : '👎'}</td>
+            <td>${escapeHtml(r.source || '—')}</td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        document.getElementById('rows').innerHTML = '<tr><td colspan="5" class="empty">Failed to load feedback.</td></tr>';
+      }
+    }
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    load();
+    setInterval(load, 15000);
+  </script>
+</body>
+</html>
